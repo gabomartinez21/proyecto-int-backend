@@ -186,3 +186,7 @@ class CompraConfirmarItem(BaseModel):
     insumo_id: int
     quantity: float = Field(gt=0, le=1e9)
     note: str = Field(default="Compra desde lista semanal", max_length=150)
+
+class TopeDiarioConfig(BaseModel):
+    """HU019: Configurar tope diario de pedidos."""
+    tope_pedidos_diario: int = Field(ge=1, le=1000)
