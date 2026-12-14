@@ -115,8 +115,13 @@ def _construir_items(db: Session, payload_items: list) -> list[PedidoItem]:
 def listar_pedidos(
     db: Annotated[Session, Depends(get_db)],
     _: Annotated[User, Depends(get_current_user)],
+    cliente: str | None = None,
 ):
     stmt = select(Pedido).options(selectinload(Pedido.items)).order_by(Pedido.id.desc())
+
+    if cliente and cliente.strip():
+        stmt = stmt.where(Pedido.customer.icontains(cliente.strip(), autoescape=True))
+
     return [_serializar(p) for p in db.scalars(stmt).all()]
 
 
