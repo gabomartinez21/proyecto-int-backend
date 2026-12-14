@@ -128,3 +128,35 @@ class RecetaItem(Base):
     producto_id: Mapped[int] = mapped_column(ForeignKey("productos.id", ondelete="CASCADE"))
     insumo_id: Mapped[int] = mapped_column(ForeignKey("insumos.id"))
     quantity: Mapped[float] = mapped_column(Float)
+
+
+
+# --- Sprint 4: HU018 (entregas), HU020 (capacidad), HU026 (mermas) ---
+
+class CapacidadDia(Base):
+    __tablename__ = "capacidad_dia"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fecha: Mapped[date] = mapped_column(Date, unique=True, index=True)
+    capacidad_maxima: Mapped[int] = mapped_column(Integer, default=20)
+
+
+class Entrega(Base):
+    __tablename__ = "entregas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    pedido_id: Mapped[int] = mapped_column(
+        ForeignKey("pedidos.id", ondelete="CASCADE"), unique=True
+    )
+    fecha_entrega: Mapped[date] = mapped_column(Date, index=True)
+    estado: Mapped[str] = mapped_column(String(20), default="programada")
+
+
+class Merma(Base):
+    __tablename__ = "mermas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    insumo_id: Mapped[int] = mapped_column(ForeignKey("insumos.id"))
+    quantity: Mapped[float] = mapped_column(Float)
+    fecha: Mapped[date] = mapped_column(Date, index=True, default=date.today)
+    motivo: Mapped[str] = mapped_column(String(200), default="")
