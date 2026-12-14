@@ -182,3 +182,83 @@ class CompraConfirmarItem(BaseModel):
     insumo_id: int
     quantity: float = Field(gt=0, le=1e9)
     note: str = Field(default="Compra desde lista semanal", max_length=150)
+
+
+
+# --- HU018: alertas de entrega ---
+
+class EntregaCreate(BaseModel):
+    pedido_id: int
+    fecha_entrega: date
+
+class EntregaOut(BaseModel):
+    id: int
+    pedido_id: int
+    fecha_entrega: date
+    estado: str
+    model_config = {"from_attributes": True}
+
+class CapacidadIn(BaseModel):
+    fecha: date
+    capacidad_maxima: int = Field(ge=0)
+
+class DiaCalendario(BaseModel):
+    fecha: date
+    capacidad_maxima: int
+    entregas_programadas: int
+    cupos_disponibles: int
+
+
+# --- HU020: alertas de capacidad ---
+
+class EstadoCapacidad(BaseModel):
+    fecha: date
+    capacidad_maxima: int
+    entregas_programadas: int
+    cupos_disponibles: int
+    capacidad_alcanzada: bool
+    porcentaje_ocupacion: float
+
+
+class AlertaCapacidad(DiaCalendario):
+    porcentaje_ocupacion: float
+    nivel: str  # "cercana" o "alcanzada"
+
+
+# --- HU026: dashboard de rentabilidad y mermas ---
+
+class MermaCreate(BaseModel):
+    insumo_id: int
+    cantidad: float = Field(gt=0)
+    fecha: date | None = None
+    motivo: str = ""
+
+
+class RentabilidadProducto(BaseModel):
+    producto_id: int
+    nombre: str
+    unidades_vendidas: float
+    ingresos: float
+    costo: float
+    utilidad: float
+    margen_pct: float
+
+
+class MermaInsumo(BaseModel):
+    insumo_id: int
+    insumo: str
+    cantidad: float
+    costo: float
+
+
+class DashboardOut(BaseModel):
+    desde: date
+    hasta: date
+    ingresos: float
+    costo_ventas: float
+    utilidad_bruta: float
+    costo_mermas: float
+    utilidad_neta: float
+    margen_neto_pct: float
+    productos: list[RentabilidadProducto]
+    mermas: list[MermaInsumo]
