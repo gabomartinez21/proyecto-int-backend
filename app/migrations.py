@@ -14,7 +14,8 @@ PEDIDOS_PAGO_Y_ENTREGA = [
     "ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS payment_validated_at TIMESTAMP WITH TIME ZONE",
     "ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMP WITH TIME ZONE",
     "ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS delivery_receiver VARCHAR(150)",
-    # HU009: el estado inicial pasa de "Pendiente" a "Pendiente de pago".
+    "ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS delivery_proof_url VARCHAR(255)",
+    "ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS delivered_by VARCHAR(50)",
     "UPDATE pedidos SET status = 'Pendiente de pago' WHERE status = 'Pendiente'",
 ]
 

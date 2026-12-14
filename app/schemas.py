@@ -210,3 +210,7 @@ class DiaCalendario(BaseModel):
     capacidad_maxima: int
     entregas_programadas: int
     cupos_disponibles: int
+
+class TopeDiarioConfig(BaseModel):
+    """HU019: Configurar tope diario de pedidos."""
+    tope_pedidos_diario: int = Field(ge=1, le=1000)

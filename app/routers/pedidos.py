@@ -36,6 +36,7 @@ EDITABLES = {ESTADO_PENDIENTE, ESTADO_CONFIRMADO}
 PAGO_VALIDADO = "Validado"
 MAX_COMPROBANTE_BYTES = 5 * 1024 * 1024
 COMPROBANTES_DIR = Path("uploads/comprobantes")
+ENTREGAS_DIR = Path("uploads/entregas")
 TIPOS_COMPROBANTE = {"image/jpeg": (".jpg", b"\xff\xd8"), "image/png": (".png", b"\x89PNG")}
 
 
@@ -65,6 +66,8 @@ def _serializar(pedido: Pedido) -> dict:
         "paymentValidatedAt": pedido.payment_validated_at.isoformat() if pedido.payment_validated_at else None,
         "deliveredAt": pedido.delivered_at.isoformat() if pedido.delivered_at else None,
         "deliveryReceiver": pedido.delivery_receiver,
+        "deliveryProofUrl": pedido.delivery_proof_url,
+        "deliveredBy": pedido.delivered_by,
         "items": [
             {
                 "productId": _product_id_out(i.product_id),
@@ -400,3 +403,55 @@ def validar_disponibilidad_stock(
             },
         )
     return {"ok": True, "message": "Stock suficiente para confirmar el pedido."}
+
+@router.patch("/{pedido_id}/entregar")
+def confirmar_entrega(
+    pedido_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    receptor: Annotated[str | None, Form()] = None,
+    evidencia: Annotated[UploadFile | None, File()] = None,
+):
+    """HU025: Confirma entrega desde En preparación o Listo para entrega con foto o receptor."""
+    pedido = _obtener_para_actualizar(db, pedido_id)
+    if pedido.status not in {ESTADO_EN_PREPARACION, ESTADO_LISTO}:
+        raise _bad_request(
+            "Solo se puede confirmar la entrega de pedidos En preparación o Listo para entrega."
+        )
+
+    nombre_receptor = (receptor or "").strip() or None
+    if evidencia is not None and not evidencia.filename:
+        evidencia = None
+
+    if evidencia is None and not nombre_receptor:
+        raise _bad_request("Adjunta una foto de evidencia (JPG/PNG) o ingresa el nombre del receptor.")
+
+    guardar: tuple[str, bytes] | None = None
+    if evidencia is not None:
+        tipo = TIPOS_COMPROBANTE.get(evidencia.content_type or "")
+        if tipo is None:
+            raise _bad_request("Formato no permitido: la evidencia debe ser JPG o PNG.")
+        data = evidencia.file.read(MAX_COMPROBANTE_BYTES + 1)
+        if len(data) > MAX_COMPROBANTE_BYTES:
+            raise _bad_request("La evidencia supera el máximo de 5 MB.")
+        if not data.startswith(tipo[1]):
+            raise _bad_request("El archivo no es una imagen JPG/PNG válida.")
+        guardar = (tipo[0], data)
+
+    try:
+        if guardar is not None:
+            ENTREGAS_DIR.mkdir(parents=True, exist_ok=True)
+            nombre = f"entrega-{pedido.id}-{uuid.uuid4().hex}{guardar[0]}"
+            (ENTREGAS_DIR / nombre).write_bytes(guardar[1])
+            pedido.delivery_proof_url = f"uploads/entregas/{nombre}"
+        pedido.delivery_receiver = nombre_receptor
+        pedido.delivered_by = current_user.username
+        pedido.delivered_at = datetime.now(timezone.utc)
+        pedido.status = ESTADO_ENTREGADO
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    db.refresh(pedido)
+    return _serializar(pedido)

@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Enum, Float, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, Enum, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -85,9 +85,11 @@ class Pedido(Base):
     payment_proof_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     payment_validated_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
     payment_validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # HU012: datos de entrega
+    # HU012 / HU025: datos y evidencia de entrega
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     delivery_receiver: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    delivery_proof_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    delivered_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
     items: Mapped[list["PedidoItem"]] = relationship(
         cascade="all, delete-orphan", order_by="PedidoItem.id"
@@ -103,8 +105,6 @@ class PedidoItem(Base):
     name: Mapped[str] = mapped_column(String(150))
     price: Mapped[float] = mapped_column(Float)
     quantity: Mapped[int] = mapped_column()
-    # Copia JSON [{ingredientId, quantity}] de la receta al momento de crear el pedido:
-    # si luego cambia la receta del producto, el pedido conserva la que tenía.
     recipe: Mapped[str] = mapped_column(Text)
 
 
@@ -112,7 +112,6 @@ class Producto(Base):
     __tablename__ = "productos"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    # La unicidad sin distinguir mayúsculas se valida en el router (func.lower).
     name: Mapped[str] = mapped_column(String(150), unique=True, index=True)
     category: Mapped[CategoriaProducto] = mapped_column(
         Enum(
@@ -137,3 +136,11 @@ class RecetaItem(Base):
     producto_id: Mapped[int] = mapped_column(ForeignKey("productos.id", ondelete="CASCADE"))
     insumo_id: Mapped[int] = mapped_column(ForeignKey("insumos.id"))
     quantity: Mapped[float] = mapped_column(Float)
+
+
+class ConfiguracionNegocio(Base):
+    """HU019: Configurar tope diario de pedidos."""
+    __tablename__ = "configuracion_negocio"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tope_pedidos_diario: Mapped[int] = mapped_column(Integer, default=35)
