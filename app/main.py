@@ -7,7 +7,16 @@ from app import models  # noqa: F401
 from app.core.config import settings
 from app.database import Base, engine
 from app.migrations import migrate
-from app.routers import auth, compras, configuracion, insumos, pedidos, productos
+from app.routers import (
+    auth,
+    calendario_entregas,
+    compras,
+    configuracion,
+    dashboard,
+    insumos,
+    pedidos,
+    productos,
+)
 
 
 @asynccontextmanager
@@ -33,6 +42,8 @@ app.include_router(pedidos.router)
 app.include_router(productos.router)
 app.include_router(compras.router)
 app.include_router(configuracion.router)
+app.include_router(calendario_entregas.router)
+app.include_router(dashboard.router)
 
 
 @app.get("/health", tags=["health"])

@@ -188,29 +188,61 @@ class CompraConfirmarItem(BaseModel):
     note: str = Field(default="Compra desde lista semanal", max_length=150)
 
 
-# --- Schemas de Compras (Sprint 3: HU018) ---
-
-class EntregaCreate(BaseModel):
-    pedido_id: int
-    fecha_entrega: date
-
-class EntregaOut(BaseModel):
-    id: int
-    pedido_id: int
-    fecha_entrega: date
-    estado: str
-    model_config = {"from_attributes": True}
-
-class CapacidadIn(BaseModel):
-    fecha: date
-    capacidad_maxima: int = Field(ge=0)
+# --- Schemas del Calendario de entregas (HU018, HU020) ---
 
 class DiaCalendario(BaseModel):
+    """Resumen de un día del calendario de entregas."""
     fecha: date
-    capacidad_maxima: int
-    entregas_programadas: int
+    capacidad_maxima: int        # Tope de pedidos por día (HU019)
+    entregas_programadas: int    # Pedidos no cancelados con esa fecha de entrega
     cupos_disponibles: int
+    alerta: bool                 # HU020: True al alcanzar o superar el tope
+
 
 class TopeDiarioConfig(BaseModel):
     """HU019: Configurar tope diario de pedidos."""
     tope_pedidos_diario: int = Field(ge=1, le=1000)
+
+
+# --- Schemas del Dashboard ejecutivo de rentabilidad y mermas (HU026) ---
+
+class PuntoSerie(BaseModel):
+    """Un día de la serie de ingresos/costo/utilidad."""
+    fecha: date
+    ingresos: float
+    costo: float
+    utilidad: float
+
+
+class ProductoVendido(BaseModel):
+    """Producto dentro del ranking por ingresos."""
+    producto_id: str
+    name: str
+    unidades: int
+    ingresos: float
+
+
+class MermaInsumo(BaseModel):
+    """Merma acumulada de un insumo, valorizada al costo actual."""
+    insumo_id: int
+    name: str
+    unit: str
+    cantidad: float
+    costo: float
+
+
+class DashboardResumen(BaseModel):
+    """Resumen ejecutivo del rango consultado (HU026)."""
+    desde: date
+    hasta: date
+    ingresos: float                 # Comprobado: ventas de pedidos entregados
+    pedidos_entregados: int
+    ticket_promedio: float
+    unidades_vendidas: int
+    costo_insumos_estimado: float   # Estimado a costo actual de insumos
+    utilidad_bruta_estimada: float
+    margen_pct: float
+    merma_valorizada: float
+    serie: list[PuntoSerie]
+    top_productos: list[ProductoVendido]
+    mermas_por_insumo: list[MermaInsumo]
