@@ -186,3 +186,27 @@ class CompraConfirmarItem(BaseModel):
     insumo_id: int
     quantity: float = Field(gt=0, le=1e9)
     note: str = Field(default="Compra desde lista semanal", max_length=150)
+
+
+# --- Schemas de Compras (Sprint 3: HU018) ---
+
+class EntregaCreate(BaseModel):
+    pedido_id: int
+    fecha_entrega: date
+
+class EntregaOut(BaseModel):
+    id: int
+    pedido_id: int
+    fecha_entrega: date
+    estado: str
+    model_config = {"from_attributes": True}
+
+class CapacidadIn(BaseModel):
+    fecha: date
+    capacidad_maxima: int = Field(ge=0)
+
+class DiaCalendario(BaseModel):
+    fecha: date
+    capacidad_maxima: int
+    entregas_programadas: int
+    cupos_disponibles: int
