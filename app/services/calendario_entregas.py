@@ -2,14 +2,14 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import CapacidadDia, Entrega, Pedido  # ajusta si Pedido se llama distinto
+from app.models import CapacidadDia, Entrega, Pedido  # ajusta Pedido si se llama distinto
 
 CAPACIDAD_POR_DEFECTO = 20
 MAX_RANGO_DIAS = 62
+UMBRAL_ALERTA = 0.8
 
 
 class ReglaNegocioError(Exception):
-    """Error de regla de negocio (el router lo convierte en 400/404/409)."""
     def __init__(self, mensaje: str, status: int = 400):
         super().__init__(mensaje)
         self.mensaje = mensaje
@@ -85,7 +85,9 @@ def programar_entrega(db: Session, pedido_id: int, fecha: date) -> Entrega:
 
 def definir_capacidad(db: Session, fecha: date, capacidad: int) -> CapacidadDia:
     if _ocupados(db, fecha) > capacidad:
-        raise ReglaNegocioError("La capacidad no puede ser menor a las entregas ya programadas", 409)
+        raise ReglaNegocioError(
+            "La capacidad no puede ser menor a las entregas ya programadas", 409
+        )
     fila = db.scalar(select(CapacidadDia).where(CapacidadDia.fecha == fecha))
     if fila:
         fila.capacidad_maxima = capacidad
@@ -95,3 +97,34 @@ def definir_capacidad(db: Session, fecha: date, capacidad: int) -> CapacidadDia:
     db.commit()
     db.refresh(fila)
     return fila
+
+
+# ---------- HU020: alertas de capacidad ----------
+
+def estado_capacidad(db: Session, fecha: date) -> dict:
+    cap = _capacidad(db, fecha)
+    usados = _ocupados(db, fecha)
+    return {
+        "fecha": fecha,
+        "capacidad_maxima": cap,
+        "entregas_programadas": usados,
+        "cupos_disponibles": max(cap - usados, 0),
+        "capacidad_alcanzada": usados >= cap,
+        "porcentaje_ocupacion": round(usados / cap * 100, 1) if cap else 100.0,
+    }
+
+
+def listar_alertas(
+    db: Session, desde: date, hasta: date, umbral: float = UMBRAL_ALERTA
+) -> list[dict]:
+    alertas = []
+    for dia in obtener_calendario(db, desde, hasta):
+        cap, usados = dia["capacidad_maxima"], dia["entregas_programadas"]
+        ocupacion = usados / cap if cap else 1.0
+        if ocupacion >= umbral:
+            alertas.append({
+                **dia,
+                "porcentaje_ocupacion": round(ocupacion * 100, 1),
+                "nivel": "alcanzada" if usados >= cap else "cercana",
+            })
+    return alertas
