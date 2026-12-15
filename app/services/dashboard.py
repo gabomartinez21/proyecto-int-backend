@@ -14,7 +14,7 @@ Distinción entre lo comprobado y lo estimado (la pide la rúbrica):
   valorizadas al costo actual del insumo.
 """
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -114,7 +114,11 @@ def _mermas_por_insumo(db: Session, desde: date, hasta: date, costos: dict[int, 
     for m in movimientos:
         if m.note.startswith(NOTA_PREPARACION):
             continue  # consumo de producción, no es merma
-        dia = m.date.date() if hasattr(m.date, "date") else m.date
+        if isinstance(m.date, datetime):
+            dt = m.date if m.date.tzinfo is not None else m.date.replace(tzinfo=timezone.utc)
+            dia = dt.astimezone().date()
+        else:
+            dia = m.date
         if dia < desde or dia > hasta:
             continue
         cantidad = abs(m.quantity)
